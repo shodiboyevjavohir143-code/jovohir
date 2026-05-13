@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced J_Math Quiz</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial;
+}
+
+body{
+    background:#f0f2f5;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    transition:0.4s;
+}
+
+.dark{
+    background:#121212;
+    color:white;
+}
+
+.quiz-container{
+    width:450px;
+    background:white;
+    padding:25px;
+    border-radius:20px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.2);
+    animation:fadeIn 0.6s ease;
+}
+
+.dark .quiz-container{
+    background:#1e1e1e;
+}
+
+@keyframes fadeIn{
+    from{
+        opacity:0;
+        transform:translateY(20px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+.top-bar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:15px;
+}
+
+#timer{
+    font-size:20px;
+    color:red;
+    font-weight:bold;
+}
+
+.progress{
+    height:10px;
+    background:#ddd;
+    border-radius:10px;
+    overflow:hidden;
+    margin-bottom:20px;
+}
+
+.dark .progress{
+    background:#444;
+}
+
+.progress-bar{
+    height:100%;
+    width:0%;
+    background:#28a745;
+    transition:0.5s;
+}
+
+.option{
+    background:#ececec;
+    padding:12px;
+    margin:10px 0;
+    border-radius:10px;
+    cursor:pointer;
+    transition:0.3s;
+    border:2px solid transparent;
+}
+
+.dark .option{
+    background:#333;
+}
+
+.option:hover{
+    transform:scale(1.03);
+    border-color:#007bff;
+}
+
+.selected{
+    background:#90caf9 !important;
+    border-color:#007bff !important;
+}
+
+.correct{
+    background:#4caf50 !important;
+    color:white;
+    border-color:#4caf50 !important;
+}
+
+.wrong{
+    background:#f44336 !important;
+    color:white;
+    border-color:#f44336 !important;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    margin-top:15px;
+    border:none;
+    border-radius:10px;
+    background:#007bff;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    background:#0056b3;
+}
+
+button:disabled{
+    background:#ccc;
+    cursor:not-allowed;
+}
+
+.level-btn{
+    margin:8px 0;
+}
+
+.toggle-btn{
+    width:auto;
+    padding:8px 12px;
+    font-size:18px;
+}
+
+#startScreen{
+    margin-top:20px;
+}
+
+.start-title{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.question-counter{
+    text-align:center;
+    font-size:14px;
+    color:#666;
+    margin-bottom:10px;
+}
+
+.dark .question-counter{
+    color:#aaa;
+}
+
+.stats{
+    text-align:center;
+    margin-top:15px;
+    padding:15px;
+    background:#f9f9f9;
+    border-radius:10px;
+}
+
+.dark .stats{
+    background:#333;
+}
+
+.medal{
+    font-size:48px;
+    margin:10px 0;
+}
+
+h1{
+    text-align:center;
+    color:#007bff;
+}
+
+.dark h1{
+    color:#5eb3f6;
+}
+
+h2{
+    margin:10px 0;
+}
+
+h3{
+    margin:10px 0;
+    color:#666;
+}
+
+.dark h3{
+    color:#aaa;
+}
+</style>
+</head>
+<body>
+
+<div class="quiz-container" id="quizBox">
+    <div class="top-bar">
+        <h1 style="margin:0; font-size:24px;">J_Math Quiz</h1>
+        <button class="toggle-btn" onclick="toggleDarkMode()">🌙</button>
+    </div>
+    <br>
+
+    <div id="startScreen">
+        <div class="start-title">
+            <h2>Darajani tanlang 📚</h2>
+        </div>
+        
+        <button class="level-btn" onclick="startQuiz('easy', 10)">
+            🟢 Oson (10 savol)
+        </button>
+
+        <button class="level-btn" onclick="startQuiz('medium', 20)">
+            🟡 O'rtacha (20 savol)
+        </button>
+
+        <button class="level-btn" onclick="startQuiz('hard', 30)">
+            🔴 Qiyin (30 savol)
+        </button>
+
+        <div class="stats">
+            <h3>🏆 Eng yuqori ball:</h3>
+            <h2 id="displayHighScore">0</h2>
+        </div>
+    </div>
+</div>
+
+<script>
+let quiz = [];
+let currentQuestion = 0;
+let score = 0;
+let selected = "";
+let selectedDiv = null;
+let timer;
+let timeLeft = 15;
+let difficulty = "";
+let totalQuestions = 10;
+let answered = false;
+
+// Sahifa yuklanganda high score ni ko'rsatish
+window.addEventListener('load', function(){
+    let highScore = localStorage.getItem("highScore") || 0;
+    document.getElementById("displayHighScore").innerText = highScore;
+});
+
+function generateQuestion(level){
+    let a, b, answer, question;
+
+    if(level === "easy"){
+        a = Math.floor(Math.random() * 20);
+        b = Math.floor(Math.random() * 20);
+        answer = a + b;
+        question = `${a} + ${b} = ?`;
+    }
+
+    if(level === "medium"){
+        a = Math.floor(Math.random() * 20);
+        b = Math.floor(Math.random() * 10);
+        answer = a * b;
+        question = `${a} × ${b} = ?`;
+    }
+
+    if(level === "hard"){
+        a = Math.floor(Math.random() * 50);
+        b = Math.floor(Math.random() * 20);
+        answer = a - b;
+        question = `${a} - ${b} = ?`;
+    }
+
+    let options = [answer];
+    while(options.length < 4){
+        let fake = answer + Math.floor(Math.random() * 15) - 7;
+        if(!options.includes(fake) && fake !== answer){
+            options.push(fake);
+        }
+    }
+
+    options.sort(() => Math.random() - 0.5);
+
+    return {
+        question,
+        options,
+        answer
+    };
+}
+
+function startQuiz(level, questionCount){
+    difficulty = level;
+    totalQuestions = questionCount;
+    quiz = [];
+    currentQuestion = 0;
+    score = 0;
+    
+    // Berilgan darajada kerakli miqdordagi savollarni yaratish
+    for(let i = 0; i < totalQuestions; i++){
+        quiz.push(generateQuestion(level));
+    }
+
+    document.getElementById("quizBox").innerHTML = `
+        <div class="top-bar">
+            <div id="timer">15</div>
+            <button class="toggle-btn" onclick="toggleDarkMode()">🌙</button>
+        </div>
+
+        <div class="question-counter">
+            Savol <span id="currentNum">1</span>/<span id="totalNum">${totalQuestions}</span>
+        </div>
+
+        <div class="progress">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <h2 id="question"></h2>
+        <div id="options"></div>
+        <button onclick="nextQuestion()" id="nextBtn" disabled>Keyingi ➜</button>
+    `;
+
+    loadQuestion();
+}
+
+function startTimer(){
+    clearInterval(timer);
+    timeLeft = 15;
+    document.getElementById("timer").innerText = timeLeft;
+
+    timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").innerText = timeLeft;
+
+        if(timeLeft <= 0){
+            clearInterval(timer);
+            nextQuestion();
+        }
+    }, 1000);
+}
+
+function loadQuestion(){
+    answered = false;
+    startTimer();
+    updateProgress();
+
+    let q = quiz[currentQuestion];
+    document.getElementById("question").innerText = q.question;
+    document.getElementById("currentNum").innerText = currentQuestion + 1;
+
+    let optionsDiv = document.getElementById("options");
+    optionsDiv.innerHTML = "";
+
+    let nextBtn = document.getElementById("nextBtn");
+    nextBtn.disabled = true;
+
+    q.options.forEach(option => {
+        let div = document.createElement("div");
+        div.classList.add("option");
+        div.innerText = option;
+
+        div.onclick = () => {
+            if(!answered){
+                selected = option;
+                selectedDiv = div;
+
+                document.querySelectorAll(".option").forEach(el => {
+                    el.classList.remove("selected");
+                });
+
+                div.classList.add("selected");
+                nextBtn.disabled = false;
+            }
+        };
+
+        optionsDiv.appendChild(div);
+    });
+}
+
+function nextQuestion(){
+    clearInterval(timer);
+    answered = true;
+
+    if(selected == quiz[currentQuestion].answer){
+        score++;
+        if(selectedDiv) selectedDiv.classList.add("correct");
+    } else {
+        if(selectedDiv) selectedDiv.classList.add("wrong");
+        
+        // To'g'ri javobni ko'rsatish
+        document.querySelectorAll(".option").forEach(option => {
+            if(parseInt(option.innerText) === quiz[currentQuestion].answer){
+                option.classList.add("correct");
+            }
+        });
+    }
+
+    setTimeout(() => {
+        selected = "";
+        selectedDiv = null;
+        currentQuestion++;
+
+        if(currentQuestion < quiz.length){
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }, 1000);
+}
+
+function updateProgress(){
+    let progress = ((currentQuestion) / quiz.length) * 100;
+    document.getElementById("progressBar").style.width = progress + "%";
+}
+
+function showResult(){
+    let percent = Math.round((score / quiz.length) * 100);
+
+    let highScore = parseInt(localStorage.getItem("highScore")) || 0;
+
+    if(score > highScore){
+        localStorage.setItem("highScore", score);
+        highScore = score;
+    }
+
+    let medal = "🥉";
+    if(percent >= 80) medal = "🥈";
+    if(percent === 100) medal = "🏆";
+
+    document.getElementById("quizBox").innerHTML = `
+        <div class="top-bar">
+            <h1 style="margin:0; font-size:24px;">J_Math Quiz</h1>
+            <button class="toggle-btn" onclick="toggleDarkMode()">🌙</button>
+        </div>
+
+        <div style="text-align:center; margin-top:30px;">
+            <div class="medal">${medal}</div>
+            <h1>Quiz Tugadi! 🎉</h1>
+            
+            <div class="stats">
+                <h2>Natija: ${score}/${quiz.length}</h2>
+                <h2>${percent}%</h2>
+                
+                <h3 style="margin-top:20px;">🏆 Eng yuqori ball: ${highScore}</h3>
+                
+                ${score === quiz.length ? '<p style="color:green; font-weight:bold; margin-top:10px;">💯 Ajoyib! Siz hamma savolga to\'g\'ri javob berdingiz!</p>' : ''}
+            </div>
+
+            <button onclick="location.reload()" style="margin-top:20px;">🔄 Qayta Boshlash</button>
+        </div>
+    `;
+}
+
+function toggleDarkMode(){
+    document.body.classList.toggle("dark");
+    localStorage.setItem("darkMode", document.body.classList.contains("dark"));
+}
+
+// Sahifa yuklanganda dark mode'ni tekshirish
+window.addEventListener('load', function(){
+    if(localStorage.getItem("darkMode") === "true"){
+        document.body.classList.add("dark");
+    }
+});
+</script>
+
+</body>
+</html>
